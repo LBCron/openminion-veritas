@@ -87,7 +87,11 @@ def _render_rich_output(artifact: VeritasExecutionArtifact, console: Console) ->
     table.add_row(
         "8. Runtime Diagnostics & Self-Model",
         "tool_inventory_report / capability_report / runtime_posture / runtime_self_model",
-        f"tools={artifact.runtime_diagnostics.get('registered_tool_count')} | self_model={artifact.runtime_diagnostics.get('self_model_present')}",
+        (
+            f"provider={artifact.runtime_diagnostics.get('provider', 'openai')} | "
+            f"tools={artifact.runtime_diagnostics.get('registered_tool_count')} | "
+            f"self_model={artifact.runtime_diagnostics.get('self_model_present')}"
+        ),
     )
     console.print(table)
 
@@ -105,9 +109,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     demo_parser.add_argument(
         "--provider",
-        choices=("local", "cortensor", "openai"),
+        choices=("local", "cortensor-local", "cortensor", "openai"),
         default="local",
-        help="Model provider mode (default: local deterministic OpenAI/Cortensor-compatible server)",
+        help=(
+            "Model provider mode (default: local deterministic OpenAI-compatible server; "
+            "cortensor-local runs OpenMinion's native CortensorProvider adapter offline)"
+        ),
     )
     demo_parser.add_argument(
         "--deny-dangerous",

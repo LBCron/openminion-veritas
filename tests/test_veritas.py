@@ -107,6 +107,24 @@ def test_veritas_orchestrator_policy_denial(tmp_path: Path) -> None:
     assert artifact.post_patch_pytest["failed_count"] == 2
 
 
+def test_veritas_cortensor_native_provider_mode(tmp_path: Path) -> None:
+    orchestrator = VeritasOrchestrator(provider_mode="cortensor-local", approve_dangerous=True)
+    artifact = orchestrator.run_workflow(tmp_path)
+
+    assert artifact.runtime_diagnostics["provider"] == "cortensor"
+    assert artifact.runtime_diagnostics["provider_mode"] == "cortensor-local"
+    assert artifact.pre_patch_pytest["passed_count"] == 1
+    assert artifact.pre_patch_pytest["failed_count"] == 2
+    assert artifact.post_patch_pytest["passed_count"] == 3
+    assert artifact.post_patch_pytest["failed_count"] == 0
+    assert artifact.qa_report.verdict == "PASS"
+    assert artifact.qa_report.patch_applied is True
+    assert artifact.subagent_finding.isolated_context_verified is True
+    assert artifact.handoff_result.reviewer_verdict == "APPROVED"
+    assert artifact.memory_bundle_summary["item_count"] == 3
+    assert "Veritas Follow-Up Summary" in artifact.streamed_followup_text
+
+
 def test_cli_demo_json_output(capsys: pytest.CaptureFixture[str]) -> None:
     rc = cli_main(["demo", "--json"])
     assert rc == 0

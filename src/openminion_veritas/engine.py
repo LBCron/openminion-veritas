@@ -111,20 +111,32 @@ def build_veritas_config(
     api_key: str = "veritas-local-key",
     model: str = "gpt-4o-mini",
     workspace_root: Path,
+    provider: str = "openai",
+    cortensor_session_id: int = 1,
+    cortensor_api_mode: str = "auto",
 ) -> OpenMinionConfig:
     """Build an OpenMinionConfig wired for embedded SDK execution."""
     config = OpenMinionConfig()
     config.runtime.tool_workspace_root = str(workspace_root)
-    config.providers.openai.enabled = True
-    config.providers.openai.api_key = api_key
-    config.providers.openai.base_url = base_url
-    config.providers.openai.default_model = model
-    config.providers.openai.models = [model]
+    if provider == "cortensor":
+        config.providers.cortensor.base_url = base_url
+        config.providers.cortensor.api_key = api_key
+        config.providers.cortensor.model = model
+        config.providers.cortensor.api_mode = cortensor_api_mode
+        config.providers.cortensor.session_id = max(1, int(cortensor_session_id))
+        config.providers.cortensor.tool_call_strategy = "hybrid"
+    else:
+        config.providers.openai.enabled = True
+        config.providers.openai.api_key = api_key
+        config.providers.openai.base_url = base_url
+        config.providers.openai.default_model = model
+        config.providers.openai.models = [model]
 
+    agent_provider = "cortensor" if provider == "cortensor" else "openai"
     for agent_name in ("veritas_lead", "security_subagent", "patch_reviewer"):
         config.agents[agent_name] = AgentProfileConfig(
             name=agent_name,
-            provider="openai",
+            provider=agent_provider,
             default_channel="console",
         )
     config.default_agent = "veritas_lead"
@@ -152,20 +164,41 @@ class VeritasOrchestrator:
 
     def _resolve_provider_endpoint(
         self, local_server: VeritasLocalModelServer | None
-    ) -> tuple[str, str, str]:
+    ) -> tuple[str, str, str, str, int, str]:
+        if self.provider_mode == "cortensor-local":
+            if local_server is None:
+                raise RuntimeError("local_server is required when provider_mode='cortensor-local'")
+            return (
+                "cortensor",
+                local_server.base_url,
+                "cortensor-local-key",
+                "cortensor-veritas-qa-v1",
+                1,
+                "openai_chat",
+            )
         if self.provider_mode == "cortensor":
-            base_url = os.environ.get("CORTENSOR_BASE_URL", "http://127.0.0.1:5010/v1")
+            base_url = (
+                os.environ.get("CORTENSOR_API_URL")
+                or os.environ.get("CORTENSOR_BASE_URL")
+                or "http://127.0.0.1:5010/v1"
+            )
             api_key = os.environ.get("CORTENSOR_API_KEY", "cortensor-dev-key")
-            model = os.environ.get("CORTENSOR_MODEL", "cortensor-default")
-            return base_url, api_key, model
+            model = os.environ.get("CORTENSOR_MODEL", "gpt-oss-20b")
+            raw_session = os.environ.get("CORTENSOR_SESSION_ID", "1").strip()
+            try:
+                session_id = max(1, int(raw_session))
+            except ValueError:
+                session_id = 1
+            api_mode = os.environ.get("CORTENSOR_API_MODE", "auto").strip() or "auto"
+            return "cortensor", base_url, api_key, model, session_id, api_mode
         if self.provider_mode == "openai":
             base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
             api_key = os.environ.get("OPENAI_API_KEY", "")
             model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
-            return base_url, api_key, model
+            return "openai", base_url, api_key, model, 1, "auto"
         if local_server is None:
             raise RuntimeError("local_server is required when provider_mode='local'")
-        return local_server.base_url, "veritas-local-key", "gpt-4o-mini"
+        return "openai", local_server.base_url, "veritas-local-key", "gpt-4o-mini", 1, "auto"
 
     def _execute_in_workspace(self, root: Path) -> VeritasExecutionArtifact:
         target_dir, billing_py = create_sample_buggy_workspace(root)
@@ -178,7 +211,7 @@ class VeritasOrchestrator:
         pre_patch_pytest = run_pytest_slice(str(target_dir), "test_billing.py")
 
         local_server: VeritasLocalModelServer | None = None
-        if self.provider_mode == "local":
+        if self.provider_mode in {"local", "cortensor-local"}:
             local_server = VeritasLocalModelServer(
                 target_file=str(billing_py),
                 target_dir=str(target_dir),
@@ -186,12 +219,22 @@ class VeritasOrchestrator:
             local_server.start()
 
         try:
-            base_url, api_key, model = self._resolve_provider_endpoint(local_server)
+            (
+                resolved_provider,
+                base_url,
+                api_key,
+                model,
+                cortensor_session_id,
+                cortensor_api_mode,
+            ) = self._resolve_provider_endpoint(local_server)
             config = build_veritas_config(
                 base_url=base_url,
                 api_key=api_key,
                 model=model,
                 workspace_root=target_dir,
+                provider=resolved_provider,
+                cortensor_session_id=cortensor_session_id,
+                cortensor_api_mode=cortensor_api_mode,
             )
             runtime = APIRuntime.from_config(
                 config=config,
@@ -382,6 +425,8 @@ class VeritasOrchestrator:
                         "candidate_import": candidate_import,
                     },
                     runtime_diagnostics={
+                        "provider": resolved_provider,
+                        "provider_mode": self.provider_mode,
                         "registered_tool_count": len(tool_inventory),
                         "canonical_turn_path": list(posture_rep.get("canonical_turn_path", ())),
                         "capability_agent_id": capability_rep.get("agent_id", "veritas_lead"),

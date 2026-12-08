@@ -173,6 +173,17 @@ class VeritasLocalModelServer:
         user_text = " ".join(
             str(m.get("content", "")) for m in messages if isinstance(m, dict) and m.get("role") == "user"
         )
+        combined_text = f"{system_text}\n{user_text}".lower()
+
+        # 0. OpenMinion 0.1.25+ internal turn-closure gate (`ClosureJudgment`)
+        response_format = payload.get("response_format")
+        schema_name = ""
+        if isinstance(response_format, dict):
+            js = response_format.get("json_schema")
+            if isinstance(js, dict):
+                schema_name = str(js.get("name", ""))
+        if "turn-closure gate" in combined_text or schema_name == "ClosureJudgment":
+            return self._closure_judgment_response(combined_text)
 
         # 1. Subagent security scanner flow
         if "security_subagent" in system_text.lower() or (
@@ -292,6 +303,82 @@ class VeritasLocalModelServer:
             ],
         )
         return self._text_response(report.model_dump_json())
+
+    def _closure_judgment_response(self, combined_text: str) -> dict[str, Any]:
+        """Respond to OpenMinion 0.1.25+ turn-closure gate with a valid ClosureJudgment."""
+        if "scan_security_surface" in combined_text or "security_subagent" in combined_text:
+            finding = SecuritySubagentFinding(
+                target_file=self.target_file,
+                isolated_context_verified=True,
+                risk_level="LOW",
+                finding_summary=(
+                    "No hardcoded secrets or unsafe eval/exec calls found; "
+                    "subagent ran with isolated context and delegated memory policy."
+                ),
+            )
+            final_answer = finding.model_dump_json()
+            mutation_claimed = False
+        elif (
+            "transfer_to_patch_reviewer" in combined_text
+            or "patch_reviewer" in combined_text
+            or "handoff_verify" in combined_text
+        ):
+            verification = PatchVerificationResult(
+                patch_applied=True,
+                regression_passed=True,
+                reviewer_verdict="APPROVED",
+                notes="Peer reviewer confirmed all 3 pytest billing regression tests pass after patch.",
+            )
+            final_answer = verification.model_dump_json()
+            mutation_claimed = False
+        elif "follow-up executive summary" in combined_text:
+            final_answer = (
+                "Veritas Follow-Up Summary: Discount arithmetic defect in billing.py was "
+                "isolated via AST analysis, patched under operator policy approval, and "
+                "verified green (3/3 pytest assertions passing)."
+            )
+            mutation_claimed = False
+        else:
+            denied = (
+                "confirmation denied" in combined_text
+                or "denied by policy" in combined_text
+                or "approval denied" in combined_text
+                or '"decision": "denied"' in combined_text
+            )
+            report = QAVerdictReport(
+                verdict="NEEDS_REVIEW" if denied else "PASS",
+                target_module=self.target_file,
+                root_cause=(
+                    "apply_discount() in billing.py added discount_amount to subtotal "
+                    "(`subtotal + discount_amount`) instead of subtracting it with a 0.0 floor."
+                ),
+                defects_found=[
+                    "line 14: suspicious addition in discount calculation (subtotal + discount_amount)",
+                    "line 17: broad except Exception handler masking arithmetic errors",
+                ],
+                patch_applied=not denied,
+                tests_passed=1 if denied else 3,
+                subagent_summary=(
+                    "Bounded security subagent verified clean secret/eval surface under isolated context."
+                ),
+                handoff_verdict="APPROVED" if not denied else "PENDING_APPROVAL",
+                recommendations=[
+                    "Keep @tool(dangerous=True) approval gate enabled for all file-mutating tools.",
+                    "Replace broad `except Exception` in billing.py with explicit ValueError validation.",
+                ],
+            )
+            final_answer = report.model_dump_json()
+            mutation_claimed = not denied
+
+        judgment = {
+            "satisfied": True,
+            "reason": "All requested QA and security verification actions completed.",
+            "next_action": "close",
+            "final_answer": final_answer,
+            "memory_use_refs": [],
+            "mutation_claimed": mutation_claimed,
+        }
+        return self._text_response(json.dumps(judgment))
 
     @staticmethod
     def _tool_call_response(
