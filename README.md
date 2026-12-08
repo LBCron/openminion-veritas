@@ -6,7 +6,9 @@ Built for **Cortensor Hackathon #5 (`OpenMinion 0.1 Python SDK`)** — tested an
 
 - **Building Blocks Matrix & Analysis**: [`BUILDING_BLOCKS_TESTED.md`](BUILDING_BLOCKS_TESTED.md)
 - **SDK Findings, 16 Merged Upstream PRs & Product Feedback**: [`WHAT_WE_LEARNED.md`](WHAT_WE_LEARNED.md)
-- **Flagship SDK Bug Report**: [`openminion/openminion#703`](https://github.com/openminion/openminion/issues/703) — *`subagent(parent, tools=[...])` crashes with `TypeError` when passed `@tool`-decorated functions* (fixed & shipped in `openminion==0.1.20` via PR [`#704`](https://github.com/openminion/openminion/pull/704))
+- **Flagship SDK Bug Reports**:
+  - [`openminion/openminion#703`](https://github.com/openminion/openminion/issues/703) — *`subagent(parent, tools=[...])` crashes with `TypeError` when passed `@tool`-decorated functions* (fixed & shipped in `openminion==0.1.20` via PR [`#704`](https://github.com/openminion/openminion/pull/704))
+  - [`openminion/openminion#1043`](https://github.com/openminion/openminion/issues/1043) — *`0.1.25` turn-closure guard `_has_successful_mutation_tool_evidence` rejects `file.trash`/`file.mkdir`/`file.copy` and custom mutating `@tool(dangerous=True)` calls* (discovered directly while upgrading Veritas to `0.1.25`)
 
 ---
 

@@ -44,11 +44,12 @@ This work produced:
 
 ---
 
-## Finding #2 (`0.1.25` Turn-Closure Gate & Native `CortensorProvider` Integration)
+## Finding #2 (`0.1.25` Turn-Closure Gate, Bug Report [#1043](https://github.com/openminion/openminion/issues/1043), & Native `CortensorProvider` Integration)
 
 - **Observed on `openminion 0.1.25 / dev`**:
   1. **Turn-Closure Gate (`ClosureJudgment`)**: `0.1.25` added a post-tool structured `ClosureJudgment` verification step. When an OpenAI-compatible local server or small Cortensor model returns a plain final answer instead of a `ClosureJudgment` object, `BrainRunner` terminates the turn with `"[act] closure judgment unavailable; turn marked unverified and stopped."`, which then fails Pydantic coercion on `Agent(output_type=BaseModel)`.
-  2. **Native `CortensorProvider` Env Naming**: `resolve_cortensor_runtime_config()` reads `CORTENSOR_API_URL`, whereas OpenAI-compatible apps commonly export `CORTENSOR_BASE_URL`.
+  2. **Mutation-Evidence Guard Rejects Custom `@tool(dangerous=True)` & `file.copy`/`file.mkdir`/`file.trash` ([Issue #1043](https://github.com/openminion/openminion/issues/1043))**: `_has_successful_mutation_tool_evidence` (`src/openminion/modules/brain/execution/closure/checks.py:121-135`) hardcodes only `{"file.write", "file.edit", "model.file_write", "model.file_edit"}`. When Veritas's custom `@tool(dangerous=True) apply_surgical_patch` succeeds and the closure judge honestly sets `mutation_claimed=True`, `_enforce_consistency_guards` voids the valid close verdict (`mutation_claim_without_tool_evidence`) and forces an extra continuation turn.
+  3. **Native `CortensorProvider` Env Naming**: `resolve_cortensor_runtime_config()` reads `CORTENSOR_API_URL`, whereas OpenAI-compatible apps commonly export `CORTENSOR_BASE_URL`.
 - **How Veritas Adapted**:
   - Updated `VeritasLocalModelServer` to detect `ClosureJudgment` schema / turn-closure prompts and return structured `ClosureJudgment` JSON.
   - Wired OpenMinion's real native `CortensorProvider` (`config.providers.cortensor`) into `VeritasOrchestrator` (`--provider cortensor-local` and `--provider cortensor`) and accepted both `CORTENSOR_API_URL` and `CORTENSOR_BASE_URL`.
