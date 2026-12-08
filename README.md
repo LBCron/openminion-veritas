@@ -12,9 +12,9 @@ Built for **Cortensor Hackathon #5 (`OpenMinion 0.1 Python SDK`)** — tested an
 
 ---
 
-## 1. Upstream OpenMinion Contributions (16 Merged PRs + 3 Reviewed Open PRs)
+## 1. Upstream OpenMinion Contributions (16 Merged PRs + 6 Open Reviewed/Ready PRs)
 
-Building and stress-testing **OpenMinion Veritas** across the embedded Python SDK, runtime, tools, gateway, storage, memory, context, and CLI surfaced **19 upstream PRs** on [`openminion/openminion`](https://github.com/openminion/openminion/pulls?q=author%3ALBCron):
+Building and stress-testing **OpenMinion Veritas** across the embedded Python SDK, runtime, tools, policy, gateway, storage, memory, context, A2A, and CLI surfaced **22 upstream PRs** on [`openminion/openminion`](https://github.com/openminion/openminion/pulls?q=author%3ALBCron):
 
 | Status | PR | Area | Summary |
 |---|---|---|---|
@@ -37,6 +37,9 @@ Building and stress-testing **OpenMinion Veritas** across the embedded Python SD
 | **OPEN (Source Accepted)** | [`#866`](https://github.com/openminion/openminion/pull/866) | `runtime` | Reject malformed explicit plugin `contract_version` before loading (Refs `#859`) |
 | **OPEN (Reviewed)** | [`#820`](https://github.com/openminion/openminion/pull/820) | `tools` | Bound literal and overflowed results in `calculate_expression` (Refs `#819`) |
 | **OPEN (Reviewed)** | [`#867`](https://github.com/openminion/openminion/pull/867) | `gateway` | Recover verified pre-`#848` completed idempotency receipts (Refs `#858`) |
+| **OPEN (New)** | [`#1047`](https://github.com/openminion/openminion/pull/1047) | `policy` | Preserve persistent `DENY` grants for policy-authorization tools (Refs `#1044`) |
+| **OPEN (New)** | [`#1048`](https://github.com/openminion/openminion/pull/1048) | `tools` | Block non-global CGNAT IPs, port `:0`, and non-finite timeouts in `request_public_https` (Refs `#1045`) |
+| **OPEN (New)** | [`#1049`](https://github.com/openminion/openminion/pull/1049) | `a2a` | Harden A2A HTTP origin, body bounds, and job error envelopes (Refs `#1046`) |
 
 ---
 

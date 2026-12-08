@@ -29,10 +29,13 @@ This work produced:
 15. **[#831](https://github.com/openminion/openminion/pull/831)** — `fix(context): preserve subdirectory and persisted symbols in RepoMapCache`
 16. **[#832](https://github.com/openminion/openminion/pull/832)** — `fix(session): compare structural branch projections and preserve summary refs`
 
-### Open & Reviewed (`3`)
-- **[#866](https://github.com/openminion/openminion/pull/866)** *(source-accepted by `@wireindevice`)* — `fix(runtime): reject malformed explicit plugin contract_version before loading (Refs #859)`
-- **[#820](https://github.com/openminion/openminion/pull/820)** — `fix(tools): bound literal and overflowed results in calculate_expression (Refs #819)`
-- **[#867](https://github.com/openminion/openminion/pull/867)** — `fix(gateway): recover verified pre-#848 completed idempotency receipts (Refs #858)`
+### Open & Ready (`6`)
+- **[#866](https://github.com/openminion/openminion/pull/866)** *(source-accepted by `@wireindevice`, rebased on `dev`)* — `fix(runtime): reject malformed explicit plugin contract_version before loading (Refs #859)`
+- **[#820](https://github.com/openminion/openminion/pull/820)** *(rebased on `dev`)* — `fix(tools): bound literal and overflowed results in calculate_expression (Refs #819)`
+- **[#867](https://github.com/openminion/openminion/pull/867)** *(rebased on `dev`)* — `fix(gateway): recover verified pre-#848 completed idempotency receipts (Refs #858)`
+- **[#1047](https://github.com/openminion/openminion/pull/1047)** — `fix(policy): preserve persistent DENY grants for policy-authorization tools (Refs #1044)`
+- **[#1048](https://github.com/openminion/openminion/pull/1048)** — `fix(tools): block non-global IPs, port 0, and non-finite timeouts in request_public_https (Refs #1045)`
+- **[#1049](https://github.com/openminion/openminion/pull/1049)** — `fix(a2a): harden A2A HTTP origin, body bounds, and job error envelopes (Refs #1046)`
 
 ---
 
